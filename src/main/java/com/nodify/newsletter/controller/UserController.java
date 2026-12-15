@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.transaction.annotation.Transactional;
 
 @Controller
 @RequestMapping("/api/users")
@@ -87,19 +88,21 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     @ResponseBody
+    @Transactional
     public ResponseEntity<?> deleteUser(@PathVariable Long id) {
-        if (!userRepository.existsById(id)) {
+        Optional<User> existing = userRepository.findById(id);
+        if (existing.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
-        User user = userRepository.findById(id).get();
+        User user = existing.get();
 
         subscriptionRepository.deleteByUser(user);
 
         List<UserNewsletterStatus> statuses = statusRepository.findByUser(user);
         statusRepository.deleteAll(statuses);
 
-        userRepository.deleteById(id);
+        userRepository.delete(user);
 
         return ResponseEntity.ok().body(Map.of("success", true));
     }
